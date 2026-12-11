@@ -43,6 +43,14 @@ The blank template at `dataset/output.csv` is provided as a reference. Your fina
 
 ## Solution Architecture & Setup
 
+### Approach Overview
+
+The solution uses a **hybrid deterministic + AI architecture** to audit deletion compliance at each case's `audit_at` cutoff:
+1. **Multilingual Request Intent Classification (`evidence_interpreter.py`):** Distinguishes authorized deletion requests (across English, Spanish, French, Portuguese, Japanese, and Korean) from non-deletion requests (access/export, profile updates, marketing-only opt-outs) using Gemini (`google-genai`) when `GEMINI_API_KEY` is provided or a deterministic multilingual semantic classifier offline.
+2. **Collision-Safe Identity Resolution (`identity_resolver.py`):** Links `user_identities.csv` and `user_audit_log.csv` (`<= audit_at`) to recover current and historical emails, phone numbers, and SHA-256 email hashes while preventing cross-customer leaks on shared names.
+3. **Multi-Format Evidence Extraction (`evidence_retriever.py` & `evidence_interpreter.py`):** Executes SQLite `.sql` snapshots (detecting primary vs. replica drift), parses 7 JSON schemas, 10 log formats (joining multi-line traces via `trace_id`), plain text handovers, PDFs (`pypdf`), and UI PNG screenshots (via Gemini Vision or `RapidOCR` with 2D row-coordinate clustering).
+4. **Point-in-Time Policy & Remediation Engine (`policy_engine.py`, `deletion_analyzer.py`, `remediation_planner.py`):** Applies `deletion_rules.csv` (`DELETE`, `REDACT`, `ANONYMIZE`, `RETAIN`, `ACCOUNT_TOMBSTONE`), ignores workflow claims (`reported_status`/`reported_result`) in favor of evidence captured `<= audit_at`, and orders findings, remediation actions (disabling flows and blocking restores before modifying records), and verification steps deterministically.
+
 ### Directory Structure
 
 ```text
@@ -106,7 +114,7 @@ python code/main.py --no-llm
 # Evaluate against the 32 sample cases in dataset/sample_output.csv
 python code/evaluation/main.py
 
-# Run all 16 unit and custom evaluation tests
+# Run all 17 unit and custom evaluation tests
 pytest code/tests/ -v
 
 # Launch the interactive Streamlit dashboard
