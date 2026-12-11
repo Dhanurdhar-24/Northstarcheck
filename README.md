@@ -57,6 +57,7 @@ code/
 ├── remediation_planner.py      # Phase/operation/system/resource step ordering & numbering
 ├── output_generator.py         # Strict contract validator & CSV serializer
 ├── main.py                     # CLI entry point (--mode full|sample, --no-llm, --output)
+├── app.py                      # Interactive Streamlit audit dashboard
 ├── requirements.txt            # Python dependencies
 ├── prompts/                    # Prompt templates for request intent, images, and PDFs
 ├── tests/                      # Unit tests and 4 custom evaluation edge-case tests
@@ -107,6 +108,9 @@ python code/evaluation/main.py
 
 # Run all 16 unit and custom evaluation tests
 pytest code/tests/ -v
+
+# Launch the interactive Streamlit dashboard
+streamlit run code/app.py
 ```
 
 
